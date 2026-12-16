@@ -1,26 +1,43 @@
-WELCOME TO PURE PYTHON AGENT!!!!!
+# Pure Python Agent
 
-This is a Python AI agent build using least amount of outsourced coding libraries like langchain, etc. 
+An AI agent built from scratch in Python, using only the Google Gen AI
+SDK (`google-genai`) and no agent frameworks like LangChain.
 
-This project uses Google AI Development kit for building this agent and handling it's API. 
+**Goal:** understand how an agent works from the bottom up: how requests
+are sent, how memory is kept, and how failures show up.
 
-The goal of this project is develop an understanding of how things work inside an AI agent, how the ADK handles the queries, how it sends requests, etc. 
+## Features (v1.0)
+- Answers questions through the Gemini API
+- Short-term memory (conversation history)
+- Model fallback and a hard timeout on every API call
 
-This is version 1.0 of this project where I build the agent using a blog as a reference. 
-<https://www.leoniemonigatti.com/blog/ai-agent-from-scratch-in-python.html#component-2-conversation-memory>
+## Setup
+```
+python -m venv virgin
+source .virgin/bin/activate
+pip install google-genai
+export GOOGLE_API_KEY="your-key"   # never commit this
+```
 
-I have solved a few bugs which I encountered while building this project. 
-This is how I encountered them:
-- when I ran the program, I used to end up with an empty terminal without any output. 
-(fixed it by adding a mininal API call outside the agent and added logging)
-- printed the HTTP logs showed us that request sent, but then complete silence. 
-- using CTRL + C found that inside retries.py, time.sleep()
-- root cause was a 429 quota error with silent terminal
+## Run
+```
+python main.py
+```
 
-This is how I solved them:
-- Fix 1 
-attempts=1, a timeout, and a model fallback loop. Your original except ValueError could never catch a 429.
-- Fix 2
-a signal.alarm deadline, a single _ask() helper for every API call, and self.model and self.last_id.
+## Bugs I hit and how I solved them
+**Symptom:** the program froze with an empty terminal.
+**How I diagnosed it:**
+- A minimal API call outside the agent worked, so the API and network were fine.
+- HTTP debug logging showed the request was sent, then silence.
+- Ctrl+C showed the program asleep in `time.sleep()` inside the SDK's `retries.py`.
+- The log showed `429 Too Many Requests` with a very long `Retry-After`.
 
-This is an ongoing project with future improvement and added capabilities. 
+**Root cause:** a quota error on one model, and the SDK silently retrying with long waits.
+
+**Fixes:**
+1. [your words: model fallback loop, and why `except ValueError` couldn't catch a 429]
+2. [your words: `attempts=1` did not stop retries on this endpoint]
+3. [your words: a `signal.alarm` deadline, and one `_ask()` helper for every API call]
+
+## Credits
+Based on [this tutorial](https://www.leoniemonigatti.com/blog/ai-agent-from-scratch-in-python.html#component-2-conversation-memory).
